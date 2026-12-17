@@ -13,6 +13,9 @@ internal sealed class ViewerPreferences
     public float WorldFov {get;set;}=80;
     public bool CameraShake {get;set;}=true;
     public Dictionary<string,JsonElement> RenderSettings {get;set;}=[];
+    // 1 from 2026-12-14: normals default to the imported ones. A file without it was saved while recalculating was the
+    // default, so its stored true is the old default, not a choice, and is replaced once.
+    public int DefaultsVersion {get;set;}
     public static string FilePath=>Path.Combine(AppContext.BaseDirectory,"viewer-settings.json");
     internal static readonly string[] Names=["Setting_LightRig_FO4","Setting_ShadowMaps16_FO4","Setting_LightRig_SSE","Setting_ShadowMaps16_SSE","Setting_BackColorName","Setting_BackFade","Setting_BackFadeDirectional","Setting_DrawHiddenSegments","Setting_GPUSkinning","Setting_LightsFollowCamera","Setting_RecalculateNormals","Setting_RenderGridColor","Setting_ShowHelperShapes","Setting_SingleBoneSkinning","Setting_TBN","Settings_Camara","Settings_RenderGrid"];
     public static ViewerPreferences Load(string path){
@@ -21,9 +24,11 @@ internal sealed class ViewerPreferences
             var property=typeof(Config_App).GetProperty(name)!;
             property.SetValue(Config_App.Current,value.Deserialize(property.PropertyType));
         }
+        if(settings.DefaultsVersion<1){Config_App.Current.Setting_RecalculateNormals=false;settings.DefaultsVersion=1;}
         return settings;
     }
     public void Save(string path){
+        DefaultsVersion=Math.Max(DefaultsVersion,1);
         foreach(var name in Names){var p=typeof(Config_App).GetProperty(name)!;RenderSettings[name]=JsonSerializer.SerializeToElement(p.GetValue(Config_App.Current),p.PropertyType);}
         SceneFile.Save(path,JsonSerializer.Serialize(this,new JsonSerializerOptions{WriteIndented=true}));
     }
@@ -46,6 +51,11 @@ internal sealed class ViewerPreferences
         foreach(var name in Names){var p=typeof(Config_App).GetProperty(name)!;var actual=JsonSerializer.SerializeToElement(p.GetValue(Config_App.Current),p.PropertyType);Check(actual.GetRawText()==original.RenderSettings[name].GetRawText(),name+" round trips");}
         using var viewport=new Viewport();viewport.RequireAlt=false;Check(viewport.CanStartDrag(Keys.None),"Alt-free mode accepts plain mouse drags");viewport.RequireAlt=true;Check(!viewport.CanStartDrag(Keys.None)&&viewport.CanStartDrag(Keys.Alt),"Maya-style mode requires Alt for mouse drags");
         restored.RequireAlt=true;restored.Save(path);Check(Load(path).RequireAlt,"Overwriting preferences persists the latest toggle");
+        Check(!new Config_App().Setting_RecalculateNormals,"Normals default to the ones stored in the NIF");
+        File.WriteAllText(path,"{\"RenderSettings\":{\"Setting_RecalculateNormals\":true}}");Load(path);
+        Check(!Config_App.Current.Setting_RecalculateNormals,"A settings file from before the change switches to imported normals once");
+        Config_App.Current.Setting_RecalculateNormals=true;restored.Save(path);Load(path);
+        Check(Config_App.Current.Setting_RecalculateNormals,"Recalculating, chosen after the change, is kept");Config_App.Current.Setting_RecalculateNormals=false;
         File.WriteAllLines(Path.Combine(AppContext.BaseDirectory,"preferences-tests.txt"),log);
     }
 }

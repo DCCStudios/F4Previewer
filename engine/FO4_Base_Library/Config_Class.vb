@@ -267,7 +267,10 @@ Public Class Config_App
         Return Current.Setting_ShowHelperShapes.GetValueOrDefault(DefaultShowHelperShapes.GetValueOrDefault(True))
     End Function
 
-    Public Property Setting_RecalculateNormals As Boolean = True
+    ''' <summary>False (the default): shapes keep the normals stored in the NIF, and only a shape with no normal channel
+    ''' gets them calculated (SkinningHelper.ExtractSkinnedGeometry, KeepExistingNormals). Tangents are always rebuilt.
+    ''' True recalculates every shape's normals from its triangles.</summary>
+    Public Property Setting_RecalculateNormals As Boolean = False
 
     ''' <summary>El rig de luces gira CON la cámara en vez de quedar fijo al mundo.
     ''' <para>EL DEFAULT ES <b>True</b> por decisión del usuario: un config sin la clave estrena el rig

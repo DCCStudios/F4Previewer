@@ -423,7 +423,7 @@ Partial Public Class LightRigForm
         If MessageBox.Show("Reset every setting on the Rendering tab to its default?",
                            "Rendering", MessageBoxButtons.YesNo, MessageBoxIcon.Question) <> DialogResult.Yes Then Return
 
-        Config_App.Current.Setting_RecalculateNormals = True
+        Config_App.Current.Setting_RecalculateNormals = False
         Config_App.Current.Setting_TBN = RecalcTBN.DefaultTBNOptions
         Config_App.Current.Setting_GPUSkinning = True
         Config_App.Current.Setting_SingleBoneSkinning = False

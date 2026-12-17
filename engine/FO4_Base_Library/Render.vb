@@ -729,7 +729,7 @@ Public Class PreviewControl
         i.Shapes = shapes
         i.FloorOffset = 0
         i.ResetCamera = True
-        i.RecalculateNormals = True
+        i.RecalculateNormals = Config_App.Current.Setting_RecalculateNormals
         i.SkeletonResolver = Nothing
         i.MorphResolver = Nothing
         i.BaseGeometryProvider = Nothing
